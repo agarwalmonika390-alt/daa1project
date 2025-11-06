@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚡ Sorting Visualizer</title>
+  <style>
+    body {
+      background: #0d1117;
+      color: #e6f1ff;
+      text-align: center;
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    h1 {
+      color: #00ffff;
+      margin-top: 20px;
+      text-shadow: 0 0 15px #00ffff;
+    }
+
+    #controls {
+      margin: 15px 0;
+    }
+
+    #bars {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      height: 350px;
+      width: 90%;
+      margin: 20px auto;
+      border-radius: 10px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
+    }
+
+    .bar {
+      flex: 1;
+      margin: 0 2px;
+      background: linear-gradient(180deg, #00ffff, #00b3b3);
+      border-radius: 5px 5px 0 0;
+      transition: height 0.15s ease, background-color 0.3s ease, transform 0.2s ease;
+    }
+
+    button, select, input[type="range"] {
+      background-color: #00ffff;
+      color: #0d1117;
+      font-weight: bold;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      margin: 5px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #00b3b3;
+      transform: scale(1.05);
+    }
+
+    select, input[type="range"] {
+      padding: 8px;
+    }
+
+    footer {
+      margin-top: 20px;
+      color: #888;
+      font-size: 0.9em;
+    }
+
+    .highlight {
+      background: #ff0077 !important;
+      transform: scaleY(1.1);
+    }
+
+    .sorted {
+      background: #00ff99 !important;
+      box-shadow: 0 0 10px #00ff99;
+    }
+  </style>
+</head>
+<body>
+  <h1>⚡ Sorting Algorithm Visualizer</h1>
+  <p>Select an algorithm, adjust speed, and watch the magic happen!</p>
+
+  <div id="controls">
+    <select id="algo">
+      <option value="bubble">Bubble Sort (O(n²))</option>
+      <option value="quick">Quick Sort (O(n log n))</option>
+    </select>
+    <button onclick="generateBars()">Generate New Bars</button>
+    <button onclick="startSort()">Start Sorting</button>
+    <label style="margin-left:10px;">Speed:</label>
+    <input type="range" id="speed" min="10" max="300" value="100">
+  </div>
+
+  <div id="bars"></div>
+
+  <footer>Created by <b>You</b> | DAA Mini Project</footer>
+
+  <script>
+    const barsContainer = document.getElementById("bars");
+    const speedControl = document.getElementById("speed");
+    let bars = [];
+    let delay = 100;
+
+    function generateBars(num = 40) {
+      barsContainer.innerHTML = "";
+      bars = [];
+      const width = Math.max(5, Math.floor(80 / num));
+      for (let i = 0; i < num; i++) {
+        const height = Math.floor(Math.random() * 250) + 30;
+        const bar = document.createElement("div");
+        bar.classList.add("bar");
+        bar.style.height = `${height}px`;
+        bar.style.width = `${width}px`;
+        barsContainer.appendChild(bar);
+        bars.push(height);
+      }
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function swap(barElements, i, j) {
+      const tempHeight = barElements[i].style.height;
+      barElements[i].style.height = barElements[j].style.height;
+      barElements[j].style.height = tempHeight;
+      await sleep(delay);
+    }
+
+    async function bubbleSort() {
+      const barElements = document.getElementsByClassName("bar");
+      for (let i = 0; i < bars.length - 1; i++) {
+        for (let j = 0; j < bars.length - i - 1; j++) {
+          barElements[j].classList.add("highlight");
+          barElements[j + 1].classList.add("highlight");
+
+          if (bars[j] > bars[j + 1]) {
+            [bars[j], bars[j + 1]] = [bars[j + 1], bars[j]];
+            await swap(barElements, j, j + 1);
+          }
+
+          barElements[j].classList.remove("highlight");
+          barElements[j + 1].classList.remove("highlight");
+        }
+        barElements[bars.length - i - 1].classList.add("sorted");
+      }
+      barElements[0].classList.add("sorted");
+    }
+
+    async function quickSort(low = 0, high = bars.length - 1) {
+      if (low < high) {
+        const pi = await partition(low, high);
+        await quickSort(low, pi - 1);
+        await quickSort(pi + 1, high);
+      }
+    }
+
+    async function partition(low, high) {
+      const barElements = document.getElementsByClassName("bar");
+      const pivot = bars[high];
+      let i = low - 1;
+
+      barElements[high].classList.add("highlight");
+      for (let j = low; j < high; j++) {
+        barElements[j].classList.add("highlight");
+        if (bars[j] < pivot) {
+          i++;
+          [bars[i], bars[j]] = [bars[j], bars[i]];
+          await swap(barElements, i, j);
+        }
+        barElements[j].classList.remove("highlight");
+      }
+      [bars[i + 1], bars[high]] = [bars[high], bars[i + 1]];
+      await swap(barElements, i + 1, high);
+      barElements[high].classList.remove("highlight");
+      barElements[i + 1].classList.add("sorted");
+      return i + 1;
+    }
+
+    async function startSort() {
+      delay = 310 - speedControl.value;
+      const algo = document.getElementById("algo").value;
+      const buttons = document.querySelectorAll("button, select, input");
+      buttons.forEach(btn => btn.disabled = true);
+
+      if (algo === "bubble") await bubbleSort();
+      else await quickSort();
+
+      buttons.forEach(btn => btn.disabled = false);
+    }
+
+    window.addEventListener('resize', () => generateBars());
+    generateBars();
+  </script>
+</body>
+</html>
